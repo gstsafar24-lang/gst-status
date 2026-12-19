@@ -150,7 +150,7 @@ main{max-width:720px;margin:0 auto;padding:14px 14px 80px}
 
     <div class="pickers">
       <label><span>Return</span><select id="selType"></select></label>
-      <label><span>Month</span><select id="selPeriod"></select></label>
+      <label><span>Period</span><select id="selPeriod"></select></label>
     </div>
 
     <div class="rail-card">
@@ -255,13 +255,14 @@ async function api(action, payload) {
 const S = {
   user: null, types: [], type: null, period: null, periods: [], rows: [],
   filter: 'all', q: '', prep: '', showCancelled: false, expanded: new Set(),
-  lastOk: 0, loading: false, timer: null
+  lastOk: 0, loading: false, timer: null,
+  done: ['filed'], doneLabel: 'filed', dueLabel: 'Due'
 };
 
 const GROUP = (status) => {
   const s = String(status || '').trim().toLowerCase();
   if (s === '') return 'open';
-  if (s === 'filed') return 'filed';
+  if (S.done.indexOf(s) >= 0) return 'filed';
   if (s === 'na' || s === 'do not file') return 'na';
   return 'prog';                       // Pending, Prepared, Verified, Uploaded, anything else
 };
@@ -338,6 +339,12 @@ async function hardLogout(message) {
 }
 
 /* ---------- loading data ---------- */
+function applyMeta(r) {
+  S.done = r.done || ['filed'];
+  S.doneLabel = r.doneLabel || 'filed';
+  S.dueLabel = r.dueLabel || 'Due';
+}
+
 async function load(first) {
   if (S.loading) return;
   S.loading = true; setLive('Updating...', false);
@@ -345,6 +352,7 @@ async function load(first) {
   try {
     const r = await api('returns', { type: S.type, period: S.period });
     if (r.ok) {
+      applyMeta(r);
       S.rows = r.rows; S.periods = r.periods; S.period = r.period; S.lastOk = Date.now();
       $('netWarn').hidden = true;
       try { localStorage.setItem('rta_lastType', S.type); localStorage.setItem('rta_cache_' + S.type, JSON.stringify(r)); } catch (e) {}
@@ -360,7 +368,7 @@ async function load(first) {
     if (first) {                                    // show last saved data if we have it
       try {
         const c = JSON.parse(localStorage.getItem('rta_cache_' + S.type) || 'null');
-        if (c && c.ok) { S.rows = c.rows; S.periods = c.periods; S.period = c.period; fillPeriods(); render(); }
+        if (c && c.ok) { applyMeta(c); S.rows = c.rows; S.periods = c.periods; S.period = c.period; fillPeriods(); render(); }
       } catch (x) {}
     }
   }
@@ -415,7 +423,7 @@ function render() {
   base.forEach((r) => { cnt[GROUP(r.status)]++; if (String(r.late).toLowerCase() === 'yes') late++; });
   const applicable = total - cnt.na;
   $('railBig').textContent = cnt.filed;
-  $('railOf').textContent = 'of ' + applicable + ' filed';
+  $('railOf').textContent = 'of ' + applicable + ' ' + S.doneLabel;
   $('rail').innerHTML = ['filed', 'prog', 'open', 'na'].map((g) =>
     cnt[g] ? '<i class="s-' + g + '" style="width:' + (cnt[g] / Math.max(total, 1) * 100) + '%"></i>' : '').join('');
   $('railNote').textContent = (cnt.prog + cnt.open) + ' to go' + (late ? ', ' + late + ' late' : '') + (cnt.na ? ', ' + cnt.na + ' not applicable' : '');
@@ -423,7 +431,7 @@ function render() {
   // status chips
   const byStatus = {};
   base.forEach((r) => { const k = LABEL(r.status); byStatus[k] = (byStatus[k] || 0) + 1; });
-  const order = ['Not started', 'Pending', 'Prepared', 'Verified', 'Uploaded', 'Filed', 'NA', 'Do Not File'];
+  const order = ['Not started', 'Pending', 'Prepared', 'Verified', 'Uploaded', 'Filed', 'Completed', 'NA', 'Do Not File'];
   const keys = Object.keys(byStatus).sort((a, b) => {
     const ia = order.indexOf(a), ib = order.indexOf(b);
     return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
@@ -460,9 +468,10 @@ function render() {
       '<button class="head" data-id="' + esc(r.id) + '" aria-expanded="' + open + '">' +
         '<span class="nm"><b>' + esc(r.name) + (r.cancelled ? '<span class="tag">Cancelled</span>' : '') + '</b>' +
         '<small>' + esc(meta) + '</small>' +
-        (r.due ? '<small>Due ' + esc(r.due) + (who ? ', ' + esc(who) : '') + '</small>' : (who ? '<small>' + esc(who) + '</small>' : '')) +
+        (r.due ? '<small>' + esc(S.dueLabel) + ' ' + esc(r.due) + (who ? ', ' + esc(who) : '') + '</small>' : (who ? '<small>' + esc(who) + '</small>' : '')) +
         '</span><span class="pill g-' + g + '">' + esc(LABEL(r.status)) + '</span></button>' +
-      (open ? '<dl class="detail">' +
+      (open && r.detail ? '<dl class="detail">' + r.detail.map((p) => '<dt>' + esc(p[0]) + '</dt><dd>' + (p[0] === 'ARN' && p[1] ? '<span class="arn">' + esc(p[1]) + '</span><button class="copy" data-copy="' + esc(p[1]) + '">Copy</button>' : d(p[1])) + '</dd>').join('') + '</dl>' : '') +
+      (open && !r.detail ? '<dl class="detail">' +
         '<dt>Data received</dt><dd>' + d(r.recv) + (r.recvDate ? ' on ' + esc(r.recvDate) : '') + '</dd>' +
         '<dt>In format</dt><dd>' + d(r.fmt) + '</dd>' +
         '<dt>Late return</dt><dd>' + d(r.late) + '</dd>' +
