@@ -44,7 +44,7 @@ button,input,select{font:inherit;color:inherit}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:8px;padding:13px 18px;background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer;width:100%}
 .btn:disabled{opacity:.6}
 .btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--rule);width:auto;padding:9px 14px;font-weight:500}
-.credit{text-align:center;color:var(--mute);font-size:.78rem;margin:28px 0 0}
+.credit{position:fixed;left:0;right:0;bottom:0;z-index:4;text-align:center;color:var(--mute);font-size:.78rem;margin:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:var(--paper);border-top:1px solid var(--rule)}
 .err{color:var(--open);min-height:1.4em;margin:10px 0 0;font-size:.92rem}
 
 /* ---------- top bar ---------- */
@@ -57,7 +57,7 @@ header.top .who{background:rgba(255,255,255,.18);border:0;color:inherit;border-r
 .menu button{display:block;width:100%;text-align:left;background:none;border:0;padding:11px 12px;border-radius:6px;cursor:pointer}
 .menu button:hover{background:var(--soft)}
 
-main{max-width:720px;margin:0 auto;padding:14px 14px 60px}
+main{max-width:720px;margin:0 auto;padding:14px 14px 80px}
 .pickers{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
 .pickers label span{display:block;font-size:.78rem;color:var(--mute);margin-bottom:4px}
 .pickers select{width:100%;padding:11px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--card)}
