@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>S&amp;J GST Return Live Status</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1F4E79">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="S&J GST Status">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="favicon.png">
+<style>
+:root{
+  --paper:#F3F6F4; --card:#FFFFFF; --ink:#16222E; --mute:#5F6D79; --rule:#D9E0DC;
+  --filed:#17684A; --prog:#B26A00; --open:#B23A2B; --na:#7A8691; --accent:#1F4E79;
+  --accent-ink:#FFFFFF; --soft:#E9EFEC;
+  --serif: ui-serif, Georgia, "Times New Roman", serif;
+  --sans: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --paper:#0F171E; --card:#17212A; --ink:#E6EDF2; --mute:#9AA8B4; --rule:#26333E;
+    --filed:#4CC79B; --prog:#E3A13B; --open:#EE7F6F; --na:#8A97A3; --accent:#7FB2E5;
+    --accent-ink:#0F171E; --soft:#1E2A34;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.4}
+body{min-height:100vh;padding-bottom:env(safe-area-inset-bottom)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none !important}
+
+/* ---------- login ---------- */
+#login{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:24px;padding-top:calc(24px + env(safe-area-inset-top));max-width:420px;margin:0 auto}
+#login h1{font-family:var(--serif);font-size:1.6rem;margin:0 0 4px;font-weight:600}
+#login p.sub{margin:0 0 28px;color:var(--mute)}
+.field{display:block;margin-bottom:16px}
+.field span{display:block;font-size:.85rem;color:var(--mute);margin-bottom:6px}
+.field input{width:100%;padding:13px 14px;border:1px solid var(--rule);border-radius:8px;background:var(--card);font-size:1rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:8px;padding:13px 18px;background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer;width:100%}
+.btn:disabled{opacity:.6}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--rule);width:auto;padding:9px 14px;font-weight:500}
+.credit{text-align:center;color:var(--mute);font-size:.78rem;margin:28px 0 0}
+.err{color:var(--open);min-height:1.4em;margin:10px 0 0;font-size:.92rem}
+
+/* ---------- top bar ---------- */
+header.top{position:sticky;top:0;z-index:5;background:var(--accent);color:var(--accent-ink);
+  padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:12px}
+header.top h1{flex:1;margin:0;font-size:1.1rem;font-weight:600}
+header.top .who{background:rgba(255,255,255,.18);border:0;color:inherit;border-radius:999px;padding:7px 12px;font-size:.85rem;cursor:pointer}
+.menu{position:absolute;right:12px;top:calc(52px + env(safe-area-inset-top));background:var(--card);color:var(--ink);border:1px solid var(--rule);border-radius:10px;padding:6px;min-width:200px;box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:9}
+.menu .who-line{padding:10px 12px;color:var(--mute);font-size:.85rem;border-bottom:1px solid var(--rule);margin-bottom:4px}
+.menu button{display:block;width:100%;text-align:left;background:none;border:0;padding:11px 12px;border-radius:6px;cursor:pointer}
+.menu button:hover{background:var(--soft)}
+
+main{max-width:720px;margin:0 auto;padding:14px 14px 60px}
+.pickers{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.pickers label span{display:block;font-size:.78rem;color:var(--mute);margin-bottom:4px}
+.pickers select{width:100%;padding:11px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--card)}
+
+/* ---------- the filing rail ---------- */
+.rail-card{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:16px 16px 14px;margin-bottom:12px}
+.rail-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.rail-head .big{font-family:var(--serif);font-size:2.4rem;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.rail-head .of{color:var(--mute)}
+.rail{display:flex;height:14px;border-radius:3px;overflow:hidden;margin:12px 0 8px;background:var(--soft)}
+.rail i{display:block;height:100%}
+.rail .s-filed{background:var(--filed)} .rail .s-prog{background:var(--prog)}
+.rail .s-open{background:var(--open)}   .rail .s-na{background:var(--na);opacity:.55}
+.rail-foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:.82rem;color:var(--mute)}
+.live{display:inline-flex;align-items:center;gap:6px}
+.live b{width:8px;height:8px;border-radius:50%;background:var(--filed);display:inline-block}
+.live.stale b{background:var(--open)}
+
+/* ---------- filters ---------- */
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 10px}
+.chip{flex:0 0 auto;border:1px solid var(--rule);background:var(--card);border-radius:999px;padding:7px 13px;font-size:.88rem;cursor:pointer;display:inline-flex;gap:7px;align-items:center}
+.chip .dot{width:9px;height:9px;border-radius:50%}
+.chip.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:600}
+.searchrow{display:grid;grid-template-columns:1fr auto;gap:10px;margin-bottom:10px}
+.searchrow input,.searchrow select{padding:11px 12px;border:1px solid var(--rule);border-radius:8px;background:var(--card);width:100%}
+.opts{display:flex;justify-content:space-between;align-items:center;font-size:.85rem;color:var(--mute);margin-bottom:8px}
+.opts label{display:inline-flex;gap:8px;align-items:center}
+
+/* ---------- client rows ---------- */
+.list{display:flex;flex-direction:column;gap:0;border:1px solid var(--rule);border-radius:10px;overflow:hidden;background:var(--card)}
+.row{border-bottom:1px solid var(--rule);border-left:5px solid var(--na)}
+.row:last-child{border-bottom:0}
+.row.g-filed{border-left-color:var(--filed)} .row.g-prog{border-left-color:var(--prog)}
+.row.g-open{border-left-color:var(--open)}   .row.g-na{border-left-color:var(--na)}
+.row.cancelled{opacity:.6}
+.row > button.head{display:flex;width:100%;gap:10px;align-items:flex-start;text-align:left;background:none;border:0;padding:12px 12px 12px 12px;cursor:pointer}
+.row .nm{flex:1;min-width:0}
+.row .nm b{display:block;font-weight:600;overflow-wrap:anywhere}
+.row .nm small{display:block;color:var(--mute);font-size:.8rem;margin-top:2px}
+.pill{flex:0 0 auto;border-radius:6px;padding:4px 9px;font-size:.8rem;font-weight:600;color:#fff;margin-top:1px}
+.pill.g-filed{background:var(--filed)} .pill.g-prog{background:var(--prog)}
+.pill.g-open{background:var(--open)}   .pill.g-na{background:var(--na)}
+@media (prefers-color-scheme: dark){ .pill{color:#0F171E} }
+.detail{padding:0 14px 14px 14px;font-size:.9rem;display:grid;grid-template-columns:auto 1fr;gap:6px 14px}
+.detail dt{color:var(--mute)} .detail dd{margin:0;overflow-wrap:anywhere}
+.detail .arn{font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.copy{margin-left:8px;border:1px solid var(--rule);background:var(--soft);border-radius:6px;padding:2px 8px;font-size:.78rem;cursor:pointer}
+.tag{display:inline-block;border:1px solid var(--rule);border-radius:4px;padding:0 6px;margin-left:6px;font-size:.72rem;color:var(--mute)}
+.empty{padding:28px 16px;text-align:center;color:var(--mute)}
+.banner{border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:.88rem;background:var(--soft);border:1px solid var(--rule)}
+.banner.warn{border-color:var(--open);color:var(--open)}
+.banner button{margin-left:8px}
+.spin{animation:spin 1s linear infinite} @keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){ .spin{animation:none} }
+</style>
+</head>
+<body>
+
+<!-- ======================= LOGIN ======================= -->
+<section id="login" hidden>
+  <h1>S&amp;J GST Return Live Status</h1>
+  <p class="sub">Live GST return status. Log in once on this device.</p>
+  <form id="loginForm" autocomplete="on">
+    <label class="field"><span>User ID</span>
+      <input id="uid" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
+    <label class="field"><span>Password</span>
+      <input id="pwd" name="password" type="password" autocomplete="current-password" required></label>
+    <button class="btn" id="loginBtn" type="submit">Log in</button>
+    <p class="err" id="loginErr" role="alert"></p>
+  </form>
+  <p class="credit">Written by Raksha @2026</p>
+</section>
+
+<!-- ======================= APP ======================= -->
+<section id="app" hidden>
+  <header class="top">
+    <h1 id="appTitle">S&amp;J GST Return Status</h1>
+    <button class="who" id="whoBtn" aria-haspopup="true" aria-expanded="false">User</button>
+  </header>
+  <div class="menu" id="menu" hidden>
+    <div class="who-line" id="menuWho"></div>
+    <button id="mRefresh">Refresh now</button>
+    <button id="mInstall" hidden>Install on this device</button>
+    <button id="mLogout">Log out of this device</button>
+  </div>
+
+  <main>
+    <div class="banner" id="installTip" hidden></div>
+    <div class="banner warn" id="netWarn" hidden></div>
+
+    <div class="pickers">
+      <label><span>Return</span><select id="selType"></select></label>
+      <label><span>Month</span><select id="selPeriod"></select></label>
+    </div>
+
+    <div class="rail-card">
+      <div class="rail-head"><span class="big" id="railBig">-</span><span class="of" id="railOf"></span></div>
+      <div class="rail" id="rail" aria-hidden="true"></div>
+      <div class="rail-foot"><span id="railNote"></span><span class="live" id="live"><b></b><span id="liveTxt">Loading</span></span></div>
+    </div>
+
+    <div class="chips" id="chips" role="group" aria-label="Filter by status"></div>
+
+    <div class="searchrow">
+      <input id="q" type="search" placeholder="Search client name or ID" aria-label="Search clients">
+      <select id="selPrep" aria-label="Filter by preparer"></select>
+    </div>
+    <div class="opts"><span id="count"></span>
+      <label id="cancelWrap" hidden><input type="checkbox" id="showCancelled"> Show cancelled clients</label></div>
+
+    <div class="list" id="list"></div>
+    <p class="credit">Written by Raksha @2026</p>
+  </main>
+</section>
+
+<script>
+/* =====================================================================
+   S&J GST RETURN LIVE STATUS - app.
+   The ONLY line you must edit is API_URL (your Apps Script /exec link).
+   ===================================================================== */
+const API_URL = 'https://script.google.com/macros/s/AKfycbz7oeCLMkV6t90TjE-QboCZ2PhHZ0v8I1cX-nrHa6Wa2G2yT4kR6ZO1bO2aQBBPiNYpcA/exec';
+
+const REFRESH_MS = 60000;      // auto-refresh every 60 seconds while the app is open
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- storage: token kept in two places so it survives ---------- */
+const Store = {
+  _db: null,
+  _open() {
+    if (this._db) return this._db;
+    this._db = new Promise((resolve) => {
+      try {
+        const rq = indexedDB.open('sj-returns', 1);
+        rq.onupgradeneeded = () => rq.result.createObjectStore('kv');
+        rq.onsuccess = () => resolve(rq.result);
+        rq.onerror = () => resolve(null);
+      } catch (e) { resolve(null); }
+    });
+    return this._db;
+  },
+  async get(k) {
+    let v = null;
+    try { v = localStorage.getItem('rta_' + k); } catch (e) {}
+    if (v !== null) return v;
+    const db = await this._open();
+    if (!db) return null;
+    return new Promise((resolve) => {
+      try {
+        const rq = db.transaction('kv').objectStore('kv').get(k);
+        rq.onsuccess = () => {
+          const val = rq.result === undefined ? null : rq.result;
+          if (val !== null) { try { localStorage.setItem('rta_' + k, val); } catch (e) {} }
+          resolve(val);
+        };
+        rq.onerror = () => resolve(null);
+      } catch (e) { resolve(null); }
+    });
+  },
+  async set(k, v) {
+    try { localStorage.setItem('rta_' + k, v); } catch (e) {}
+    const db = await this._open();
+    if (!db) return;
+    try { db.transaction('kv', 'readwrite').objectStore('kv').put(v, k); } catch (e) {}
+  },
+  async del(k) {
+    try { localStorage.removeItem('rta_' + k); } catch (e) {}
+    const db = await this._open();
+    if (!db) return;
+    try { db.transaction('kv', 'readwrite').objectStore('kv').delete(k); } catch (e) {}
+  }
+};
+
+/* ---------- talking to the backend ---------- */
+let TOKEN = null;
+
+async function api(action, payload) {
+  let res;
+  try {
+    res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // keeps Google happy (no pre-flight)
+      body: JSON.stringify(Object.assign({ action: action, token: TOKEN }, payload || {})),
+      redirect: 'follow'
+    });
+  } catch (e) { throw { network: true, message: 'No internet connection.' }; }
+  let data;
+  try { data = await res.json(); }
+  catch (e) { throw { network: true, message: 'Server is busy. Will retry.' }; }
+  if (data.newToken) { TOKEN = data.newToken; Store.set('token', TOKEN); }
+  return data;
+}
+
+/* ---------- state ---------- */
+const S = {
+  user: null, types: [], type: null, period: null, periods: [], rows: [],
+  filter: 'all', q: '', prep: '', showCancelled: false, expanded: new Set(),
+  lastOk: 0, loading: false, timer: null
+};
+
+const GROUP = (status) => {
+  const s = String(status || '').trim().toLowerCase();
+  if (s === '') return 'open';
+  if (s === 'filed') return 'filed';
+  if (s === 'na' || s === 'do not file') return 'na';
+  return 'prog';                       // Pending, Prepared, Verified, Uploaded, anything else
+};
+const LABEL = (status) => String(status || '').trim() || 'Not started';
+
+/* ---------- screens ---------- */
+function show(which) {
+  $('login').hidden = which !== 'login';
+  $('app').hidden = which !== 'app';
+}
+
+async function boot() {
+  if (!API_URL || API_URL.indexOf('PASTE_') === 0) {
+    show('login');
+    $('loginErr').textContent = 'App not configured: web app URL is missing.';
+    return;
+  }
+  TOKEN = await Store.get('token');
+  if (!TOKEN) { show('login'); return; }
+  const cachedUser = await Store.get('user');
+  const cachedTypes = await Store.get('types');
+  if (cachedUser && cachedTypes) {
+    try { S.user = JSON.parse(cachedUser); S.types = JSON.parse(cachedTypes); } catch (e) {}
+  }
+  if (S.user && S.types.length) { enterApp(); return; }
+  try {
+    const m = await api('meta');
+    if (m.ok) { S.user = m.user; S.types = m.types; await Store.set('user', JSON.stringify(m.user)); await Store.set('types', JSON.stringify(m.types)); enterApp(); }
+    else if (m.code === 'AUTH') { await hardLogout(); }
+    else { show('login'); $('loginErr').textContent = m.message || 'Could not start.'; }
+  } catch (e) { show('login'); $('loginErr').textContent = 'No internet. Connect and open the app again.'; }
+}
+
+$('loginForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const btn = $('loginBtn'); $('loginErr').textContent = ''; btn.disabled = true; btn.textContent = 'Logging in...';
+  try {
+    TOKEN = null;
+    const r = await api('login', { userId: $('uid').value.trim(), password: $('pwd').value });
+    if (!r.ok) { $('loginErr').textContent = r.message || 'Login failed.'; }
+    else {
+      TOKEN = r.token; S.user = r.user;
+      await Store.set('token', TOKEN); await Store.set('user', JSON.stringify(r.user));
+      $('pwd').value = '';
+      if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(() => {}); }
+      const m = await api('meta');
+      if (m.ok) { S.types = m.types; await Store.set('types', JSON.stringify(m.types)); enterApp(); }
+      else { $('loginErr').textContent = m.message || 'Could not load.'; }
+    }
+  } catch (e) { $('loginErr').textContent = e.message || 'Could not connect.'; }
+  btn.disabled = false; btn.textContent = 'Log in';
+});
+
+function enterApp() {
+  show('app');
+  $('whoBtn').textContent = (S.user.name || S.user.id).split(' ')[0];
+  $('menuWho').textContent = (S.user.name || S.user.id) + ' (' + S.user.role + ')';
+  const t = $('selType'); t.innerHTML = S.types.map((x) => '<option value="' + esc(x.key) + '">' + esc(x.label) + '</option>').join('');
+  S.type = (localStorage.getItem('rta_lastType') && S.types.some((x) => x.key === localStorage.getItem('rta_lastType')))
+    ? localStorage.getItem('rta_lastType') : S.types[0].key;
+  t.value = S.type;
+  S.period = null;
+  showInstallTip();
+  load(true);
+  startTimer();
+}
+
+async function hardLogout(message) {
+  stopTimer();
+  TOKEN = null; S.user = null;
+  await Store.del('token'); await Store.del('user'); await Store.del('types');
+  show('login');
+  $('loginErr').textContent = message || '';
+}
+
+/* ---------- loading data ---------- */
+async function load(first) {
+  if (S.loading) return;
+  S.loading = true; setLive('Updating...', false);
+  $('mRefresh').disabled = true;
+  try {
+    const r = await api('returns', { type: S.type, period: S.period });
+    if (r.ok) {
+      S.rows = r.rows; S.periods = r.periods; S.period = r.period; S.lastOk = Date.now();
+      $('netWarn').hidden = true;
+      try { localStorage.setItem('rta_lastType', S.type); localStorage.setItem('rta_cache_' + S.type, JSON.stringify(r)); } catch (e) {}
+      fillPeriods(); render();
+      setLive('Updated ' + new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }), false);
+    } else if (r.code === 'AUTH') {
+      await hardLogout('Your ID was disabled or its password was changed. Please log in again.');
+    } else {
+      showWarn(r.message || 'Could not load data.');
+    }
+  } catch (e) {
+    showWarn(e.message || 'Could not refresh.');
+    if (first) {                                    // show last saved data if we have it
+      try {
+        const c = JSON.parse(localStorage.getItem('rta_cache_' + S.type) || 'null');
+        if (c && c.ok) { S.rows = c.rows; S.periods = c.periods; S.period = c.period; fillPeriods(); render(); }
+      } catch (x) {}
+    }
+  }
+  S.loading = false; $('mRefresh').disabled = false;
+}
+
+function showWarn(msg) {
+  const w = $('netWarn');
+  w.hidden = false;
+  w.textContent = msg + ' You are still logged in. Showing the last data received.';
+  setLive('Not updated', true);
+}
+
+function setLive(text, stale) {
+  $('liveTxt').textContent = text;
+  $('live').classList.toggle('stale', !!stale);
+}
+
+function fillPeriods() {
+  const p = $('selPeriod');
+  p.innerHTML = S.periods.map((x) => '<option value="' + esc(x) + '">' + esc(x) + '</option>').join('');
+  p.value = S.period;
+}
+
+function startTimer() {
+  stopTimer();
+  S.timer = setInterval(() => { if (document.visibilityState === 'visible') load(false); }, REFRESH_MS);
+}
+function stopTimer() { if (S.timer) clearInterval(S.timer); S.timer = null; }
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && TOKEN && S.user && Date.now() - S.lastOk > 20000) load(false);
+});
+
+/* ---------- drawing ---------- */
+function visibleRows() {
+  const q = S.q.trim().toLowerCase();
+  return S.rows.filter((r) => {
+    if (r.cancelled && !S.showCancelled) return false;
+    if (S.prep && r.prep !== S.prep) return false;
+    if (q && (r.name + ' ' + r.id + ' ' + r.group).toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  });
+}
+
+function render() {
+  const base = visibleRows();
+
+  // rail uses the rows that pass search/preparer (not the status chip)
+  const total = base.length;
+  const cnt = { filed: 0, prog: 0, open: 0, na: 0 };
+  let late = 0;
+  base.forEach((r) => { cnt[GROUP(r.status)]++; if (String(r.late).toLowerCase() === 'yes') late++; });
+  const applicable = total - cnt.na;
+  $('railBig').textContent = cnt.filed;
+  $('railOf').textContent = 'of ' + applicable + ' filed';
+  $('rail').innerHTML = ['filed', 'prog', 'open', 'na'].map((g) =>
+    cnt[g] ? '<i class="s-' + g + '" style="width:' + (cnt[g] / Math.max(total, 1) * 100) + '%"></i>' : '').join('');
+  $('railNote').textContent = (cnt.prog + cnt.open) + ' to go' + (late ? ', ' + late + ' late' : '') + (cnt.na ? ', ' + cnt.na + ' not applicable' : '');
+
+  // status chips
+  const byStatus = {};
+  base.forEach((r) => { const k = LABEL(r.status); byStatus[k] = (byStatus[k] || 0) + 1; });
+  const order = ['Not started', 'Pending', 'Prepared', 'Verified', 'Uploaded', 'Filed', 'NA', 'Do Not File'];
+  const keys = Object.keys(byStatus).sort((a, b) => {
+    const ia = order.indexOf(a), ib = order.indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
+  });
+  if (S.filter !== 'all' && !byStatus[S.filter]) S.filter = 'all';
+  let chips = '<button class="chip' + (S.filter === 'all' ? ' on' : '') + '" data-f="all">All ' + total + '</button>';
+  keys.forEach((k) => {
+    const g = GROUP(k === 'Not started' ? '' : k);
+    chips += '<button class="chip' + (S.filter === k ? ' on' : '') + '" data-f="' + esc(k) + '"><span class="dot" style="background:var(--' + (g === 'prog' ? 'prog' : g) + ')"></span>' + esc(k) + ' ' + byStatus[k] + '</button>';
+  });
+  $('chips').innerHTML = chips;
+
+  // preparer list
+  const preps = Array.from(new Set(S.rows.map((r) => r.prep).filter(Boolean))).sort();
+  const sp = $('selPrep');
+  sp.innerHTML = '<option value="">All preparers</option>' + preps.map((p) => '<option>' + esc(p) + '</option>').join('');
+  sp.value = S.prep;
+
+  const nCancel = S.rows.filter((r) => r.cancelled).length;
+  $('cancelWrap').hidden = nCancel === 0;
+
+  const shown = base.filter((r) => S.filter === 'all' || LABEL(r.status) === S.filter);
+  $('count').textContent = shown.length + ' client' + (shown.length === 1 ? '' : 's');
+
+  if (!shown.length) { $('list').innerHTML = '<div class="empty">No clients match. Clear the search or the filter.</div>'; return; }
+
+  $('list').innerHTML = shown.map((r) => {
+    const g = GROUP(r.status);
+    const open = S.expanded.has(r.id);
+    const meta = [r.id, r.group, r.cat ? 'Category ' + r.cat : ''].filter(Boolean).join('  ');
+    const who = [r.prep ? 'Prepared by ' + r.prep : '', r.ver && r.ver !== r.prep ? 'Verifier ' + r.ver : ''].filter(Boolean).join(', ');
+    const d = (v) => v ? esc(v) : '-';
+    return '<div class="row g-' + g + (r.cancelled ? ' cancelled' : '') + '">' +
+      '<button class="head" data-id="' + esc(r.id) + '" aria-expanded="' + open + '">' +
+        '<span class="nm"><b>' + esc(r.name) + (r.cancelled ? '<span class="tag">Cancelled</span>' : '') + '</b>' +
+        '<small>' + esc(meta) + '</small>' +
+        (r.due ? '<small>Due ' + esc(r.due) + (who ? ', ' + esc(who) : '') + '</small>' : (who ? '<small>' + esc(who) + '</small>' : '')) +
+        '</span><span class="pill g-' + g + '">' + esc(LABEL(r.status)) + '</span></button>' +
+      (open ? '<dl class="detail">' +
+        '<dt>Data received</dt><dd>' + d(r.recv) + (r.recvDate ? ' on ' + esc(r.recvDate) : '') + '</dd>' +
+        '<dt>In format</dt><dd>' + d(r.fmt) + '</dd>' +
+        '<dt>Late return</dt><dd>' + d(r.late) + '</dd>' +
+        '<dt>Filed on</dt><dd>' + d(r.filed) + '</dd>' +
+        '<dt>ARN</dt><dd><span class="arn">' + d(r.arn) + '</span>' + (r.arn ? '<button class="copy" data-copy="' + esc(r.arn) + '">Copy</button>' : '') + '</dd>' +
+        '<dt>Remarks</dt><dd>' + d(r.remarks) + '</dd>' +
+      '</dl>' : '') +
+    '</div>';
+  }).join('');
+}
+
+/* ---------- events ---------- */
+$('chips').addEventListener('click', (e) => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  S.filter = b.dataset.f; render();
+});
+$('list').addEventListener('click', (e) => {
+  const c = e.target.closest('.copy');
+  if (c) {
+    const v = c.dataset.copy;
+    (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => { c.textContent = 'Copied'; }, () => { c.textContent = v; });
+    return;
+  }
+  const h = e.target.closest('.head'); if (!h) return;
+  const id = h.dataset.id;
+  if (S.expanded.has(id)) S.expanded.delete(id); else S.expanded.add(id);
+  render();
+});
+$('q').addEventListener('input', (e) => { S.q = e.target.value; render(); });
+$('selPrep').addEventListener('change', (e) => { S.prep = e.target.value; render(); });
+$('showCancelled').addEventListener('change', (e) => { S.showCancelled = e.target.checked; render(); });
+$('selType').addEventListener('change', (e) => { S.type = e.target.value; S.period = null; S.filter = 'all'; S.expanded.clear(); load(false); });
+$('selPeriod').addEventListener('change', (e) => { S.period = e.target.value; S.filter = 'all'; S.expanded.clear(); load(false); });
+
+$('whoBtn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  const m = $('menu'); m.hidden = !m.hidden; $('whoBtn').setAttribute('aria-expanded', String(!m.hidden));
+});
+document.addEventListener('click', (e) => { if (!$('menu').contains(e.target)) { $('menu').hidden = true; $('whoBtn').setAttribute('aria-expanded', 'false'); } });
+$('mRefresh').addEventListener('click', () => { $('menu').hidden = true; load(false); });
+$('mLogout').addEventListener('click', async () => {
+  if (confirm('Log out of this device? Other people are not affected.')) { $('menu').hidden = true; await hardLogout(''); }
+});
+
+/* ---------- install help ---------- */
+let deferredPrompt = null;
+const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; $('mInstall').hidden = false; });
+$('mInstall').addEventListener('click', async () => {
+  $('menu').hidden = true;
+  if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt = null; $('mInstall').hidden = true; }
+});
+function showInstallTip() {
+  if (isStandalone() || localStorage.getItem('rta_tipDone')) return;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const tip = $('installTip');
+  tip.hidden = false;
+  tip.innerHTML = (ios
+    ? 'To put this app on your home screen: tap the Share button in Safari, then "Add to Home Screen".'
+    : 'To put this app on your home screen: open the browser menu and tap "Add to Home screen" (on a laptop: menu, Cast/save/share, Create shortcut).') +
+    ' <button class="btn ghost" id="tipOk">Got it</button>';
+  $('tipOk').addEventListener('click', () => { localStorage.setItem('rta_tipDone', '1'); tip.hidden = true; });
+}
+
+if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {})); }
+boot();
+</script>
+</body>
+</html>
